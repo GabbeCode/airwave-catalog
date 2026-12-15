@@ -1,0 +1,44 @@
+name: Nightly channel list
+on:
+  schedule:
+    - cron: "17 2 * * *"      # every night at 02:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["build.py", ".github/workflows/nightly.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install aiohttp==3.11.*
+      - name: Build the channel list (downloads + stream checks)
+        run: python build.py --out out
+      - name: Publish to the "data" branch
+        run: |
+          cp README-data.md out/README.md
+          cd out
+          git init -q
+          git checkout -q -b data
+          git add .
+          git -c user.name="catalog-bot" -c user.email="catalog-bot@users.noreply.github.com" commit -qm "Channel list $(date -u +%F)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" data
+      - name: Weekly keep-alive (GitHub pauses schedules after 60 days without commits)
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%u)" = "7" ]; then
+            date -u +%FT%TZ > last-run.txt
+            git add last-run.txt
+            git -c user.name="catalog-bot" -c user.email="catalog-bot@users.noreply.github.com" commit -qm "Keep-alive $(date -u +%F)"
+            git push
+          fi
