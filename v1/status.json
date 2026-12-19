@@ -1,0 +1,18 @@
+{
+  "generated": "2026-12-19T02:51:09Z",
+  "seconds": 108,
+  "tv": 10488,
+  "tvOnAir": 8185,
+  "radio": 68889,
+  "checked": true,
+  "bytes": {
+    "tv": {
+      "json": 3349139,
+      "gzip": 729722
+    },
+    "index": {
+      "json": 21316,
+      "gzip": 6197
+    }
+  }
+}
